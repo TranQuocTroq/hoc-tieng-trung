@@ -16,6 +16,9 @@
 }
 .theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 1.1rem; }
 .theme:hover { background: var(--soft); color: var(--ink); }
+.theme.logout { width: auto; padding: 0 .6rem; font-size: .9rem; white-space: nowrap; }
+.tools { flex: none; align-items: center; }
+.theme.logout[hidden] { display: none; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
@@ -215,7 +218,8 @@ td .say { padding: 0 .7rem; }
   main { padding: 1rem 1rem 5rem; }
   .nav { padding: .6rem 1rem; }
   .nav nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  .nav nav a { flex: 1; text-align: center; padding: .5rem; font-size: .92rem; }
+  .nav nav a { flex: 1; text-align: center; padding: .5rem .25rem; font-size: .9rem; white-space: nowrap; }
+  .brand { font-size: 1rem; white-space: nowrap; }
   .voice { grid-template-columns: 1fr 1fr; }
   .example .voice { justify-content: stretch; }
   .keys { display: none; }

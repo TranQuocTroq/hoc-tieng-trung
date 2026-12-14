@@ -126,6 +126,7 @@
 
   const btn = $('#account');
   function paint() {
+    $('#logout').hidden = !user;
     btn.hidden = false;
     btn.classList.toggle('in', !!user);
     btn.innerHTML = user ? esc(user.name.trim()[0].toUpperCase())
@@ -134,6 +135,11 @@
     btn.setAttribute('aria-label', btn.title);
   }
   btn.onclick = () => { location.hash = '#/account'; };
+  $('#logout').onclick = async () => {
+    if (!confirm('Đăng xuất khỏi máy này?')) return;
+    await sync();
+    signOut();
+  };
 
   window.account = {
     get user() { return user; },
