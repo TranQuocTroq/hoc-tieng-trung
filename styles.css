@@ -7,6 +7,15 @@
   --serif: ui-serif, Cambria, "Noto Serif", serif;
   --shadow: 0 1px 2px #1f1e1d0a, 0 4px 16px #1f1e1d08;
 }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #262624; --card: #30302e; --soft: #3a3a37; --ink: #f0eee6; --muted: #a6a39a; --line: #44433f;
+  --accent: #d97757; --accent-hover: #e48a6b; --accent-soft: #48342b;
+  --green: #9cc495; --green-soft: #2f3b2d; --amber: #dcb469; --amber-soft: #433923; --red: #e58e85; --red-soft: #47302d;
+  --shadow: none;
+}
+.theme { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 1.1rem; }
+.theme:hover { background: var(--soft); color: var(--ink); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
@@ -29,6 +38,7 @@ main { max-width: 880px; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
 .nav nav a { text-decoration: none; padding: .35rem .9rem; border-radius: 10px; color: var(--muted); }
 .nav nav a:hover { background: var(--soft); color: var(--ink); }
 .nav nav a.on { background: var(--soft); color: var(--ink); font-weight: 600; }
+.nav nav { margin-left: auto; margin-right: .5rem; }
 
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
@@ -172,7 +182,7 @@ td .say { padding: 0 .7rem; }
 @media (max-width: 640px) {
   main { padding: 1rem 1rem 5rem; }
   .nav { padding: .6rem 1rem; }
-  .nav nav { position: fixed; left: 0; right: 0; bottom: 0; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .nav nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
   .nav nav a { flex: 1; text-align: center; padding: .5rem; font-size: .92rem; }
   .voice { grid-template-columns: 1fr 1fr; }
   .example .voice { justify-content: stretch; }

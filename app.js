@@ -674,3 +674,22 @@ function route() {
 window.addEventListener('hashchange', route);
 window.addEventListener('keydown', e => keyHandler?.(e));
 route();
+
+/* ---------- Sáng / tối ---------- */
+const sun = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.700 17.700l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.700l-1.4 1.4"/>');
+const moon = svg('<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>');
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('meta[name=theme-color]').content = dark ? '#262624' : '#faf9f5';
+  const label = dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
+  const b = $('#theme');
+  b.innerHTML = dark ? sun : moon;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+}
+setTheme(store.get('theme', 'light') === 'dark');
+$('#theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  store.set('theme', dark ? 'dark' : 'light');
+  setTheme(dark);
+};
