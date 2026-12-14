@@ -76,6 +76,15 @@ button:disabled { cursor: default; }
 .note { margin-top: .6rem; padding: .4rem .75rem; border-radius: 10px; background: var(--amber-soft); font-size: .9rem; font-family: var(--hz); }
 .hint { color: var(--muted); margin-top: 1rem; }
 
+.answer { display: flex; gap: .5rem; margin-top: .75rem; }
+.answer input { flex: 1; min-width: 0; padding: .6rem .9rem; border: 2px solid var(--line); border-radius: 12px; background: var(--card); }
+.answer input:focus { outline: none; border-color: var(--red); }
+.answer button:disabled { opacity: .5; }
+.verdict { margin-top: .5rem; padding: .6rem .8rem; border-radius: 12px; border: 2px solid; text-align: center; }
+.verdict .row { justify-content: center; margin: .5rem 0 0; }
+.verdict.ok { border-color: var(--green); background: var(--green-soft); }
+.verdict.near { border-color: var(--amber); background: var(--amber-soft); }
+.verdict.bad { border-color: var(--red); background: var(--red-soft); }
 .voice, .judge { display: grid; gap: .5rem; margin-top: .75rem; }
 .voice { grid-template-columns: repeat(4, auto); justify-content: center; }
 .judge { grid-template-columns: auto 1fr 1fr auto; }

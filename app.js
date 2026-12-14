@@ -284,22 +284,60 @@ function list(view, key) {
   bindRows(view, words);
 }
 
+/* ---------- Chấm đáp án gõ tay ---------- */
+// Chuẩn hóa tiếng Việt: bỏ dấu câu, coi "hoà" = "hòa", "kỹ" = "kĩ"
+const viNorm = s => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').trim().split(/\s+/).map(x => {
+  const d = x.normalize('NFD'), tone = d.match(/[̣̀́̃̉]/)?.[0] || '';
+  return (d.replace(/[̣̀́̃̉]/g, '').normalize('NFC') + tone).replace(/^([hklmst])y(?=.?$)/, '$1i');
+}).join(' ');
+const noMarks = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+
+// Mọi cách trả lời được chấp nhận cho một nghĩa: tách theo , ; ( ) và dấu /
+function viAnswers(vi) {
+  const out = [vi, vi.replace(/\([^)]*\)/g, '')];
+  vi.split(/[,;()]/).forEach(part => {
+    const m = part.match(/^(.*?)(\S+) \/ (\S+)(.*)$/);
+    out.push(...(m ? [m[1] + m[2] + m[4], m[1] + m[3] + m[4], m[3]] : [part]));
+  });
+  // "cái bàn" → "bàn", "quả táo" → "táo" (phải bỏ trước khi chuẩn hóa dấu)
+  const short = out.map(a => a.trim().replace(/^(cái|chiếc|quả) /i, ''));
+  return [...new Set([...out, ...short].map(viNorm).filter(Boolean))];
+}
+
+// Trả về 'ok', 'near' (đúng chữ nhưng thiếu/sai dấu) hoặc 'bad'
+function gradeMeaning(input, w) {
+  const typed = viNorm(input);
+  const answers = WORDS.filter(x => x.hz === w.hz).flatMap(x => viAnswers(x.vi));
+  if (answers.includes(typed)) return 'ok';
+  return answers.some(a => noMarks(a) === noMarks(typed)) ? 'near' : 'bad';
+}
+function gradeChinese(input, w) {
+  const same = WORDS.filter(x => x.vi === w.vi);
+  const clean = s => s.toLowerCase().replace(/[\s'’.,?!。，？！]/g, '');
+  const typed = clean(input), num = s => noMarks(s).replace(/[0-5]/g, '');
+  if (same.some(x => typed === clean(x.hz) || typed === clean(x.py))) return 'ok';
+  return same.some(x => num(typed) === num(clean(x.py))) ? 'near' : 'bad';
+}
+
 /* ---------- Flashcard ---------- */
 let keyHandler = null;
 function cards(view, key) {
   let deck = getSet(key).words.slice(), i = 0, flipped = false;
   let front = store.get('front', 'hz');
   let auto = store.get('auto', false);
+  let typing = store.get('typing', true);
   view.innerHTML = tabs(key, 'cards') + `
     <div class="opts">
       <label>Mặt trước <select id="front"><option value="hz">Chữ Hán</option><option value="vi">Tiếng Việt</option><option value="audio">Chỉ nghe</option></select></label>
       <label><input type="checkbox" id="auto"> Tự đọc</label>
+      <label><input type="checkbox" id="typing"> Gõ đáp án</label>
       <button class="btn small" id="mix">🔀 Xáo trộn</button>
     </div>
     <div id="stage"></div>`;
   const stage = $('#stage', view);
   $('#front', view).value = front;
   $('#auto', view).checked = auto;
+  $('#typing', view).checked = typing;
 
   const draw = () => {
     stopRec(); stopRecorder();
@@ -329,6 +367,11 @@ function cards(view, key) {
           </div>
         </div>
       </div>
+      ${typing ? `<form class="answer" autocomplete="off">
+        <input id="ans" aria-label="Đáp án của bạn" autocapitalize="off" spellcheck="false" enterkeyhint="done"
+          placeholder="${front === 'vi' ? 'Gõ chữ Hán hoặc pinyin…' : 'Gõ nghĩa tiếng Việt…'}">
+        <button class="btn primary">Kiểm tra</button></form>
+        <div id="verdict" aria-live="polite"></div>` : ''}
       ${voiceHtml()}
       <div class="judge">
         <button class="btn" id="prev" aria-label="Thẻ trước">←</button>
@@ -336,7 +379,7 @@ function cards(view, key) {
         <button class="btn yes" id="yes">Đã thuộc</button>
         <button class="btn" id="next" aria-label="Thẻ sau">→</button>
       </div>
-      <p class="keys muted">Phím tắt: Space lật · ←/→ chuyển thẻ · 1 chưa thuộc · 2 đã thuộc · S nghe</p>`;
+      <p class="keys muted">Enter kiểm tra / sang thẻ · Khi con trỏ ngoài ô gõ: Space lật · ←/→ chuyển thẻ · 1 chưa thuộc · 2 đã thuộc · S nghe</p>`;
     bindVoice(stage, () => w.hz);
     const flip = $('.flip', stage);
     const turn = () => { flipped = !flipped; flip.classList.toggle('on', flipped); };
@@ -352,12 +395,36 @@ function cards(view, key) {
     $('#next', stage).onclick = () => go(1);
     $('#no', stage).onclick = () => { setKnown(w, false); go(1); };
     $('#yes', stage).onclick = () => { setKnown(w, true); go(1); };
+    if (typing) {
+      const input = $('#ans', stage), verdict = $('#verdict', stage);
+      $('.answer', stage).onsubmit = e => {
+        e.preventDefault();
+        if (!input.value.trim()) return input.focus();
+        const g = (front === 'vi' ? gradeChinese : gradeMeaning)(input.value, w);
+        const right = front === 'vi' ? `${w.hz} (${w.py})` : w.vi;
+        // Đúng hẳn → đánh dấu đã thuộc; sai → đưa về chưa thuộc; gần đúng → giữ nguyên
+        if (g !== 'near') setKnown(w, g === 'ok');
+        input.readOnly = true;
+        $('.answer button', stage).disabled = true;
+        const msg = { ok: '✅ Chính xác!', near: front === 'vi' ? '🟡 Đúng âm, thiếu thanh điệu. Đáp án:' : '🟡 Gần đúng, chú ý dấu. Đáp án:', bad: '❌ Chưa đúng. Đáp án:' }[g];
+        verdict.innerHTML = `<div class="verdict ${g}"><span>${msg} <b>${esc(right)}</b></span>
+          <div class="row">${g === 'ok' ? '' : '<button type="button" class="btn small" id="override">Mình trả lời đúng</button>'}
+          <button type="button" class="btn small primary" id="cont">Tiếp →</button></div></div>`;
+        $('#cont', stage).onclick = () => go(1);
+        $('#override', stage)?.addEventListener('click', () => { setKnown(w, true); go(1); });
+        if (!flipped) turn();
+        $('#cont', stage).focus({ preventScroll: true });
+      };
+      // Chỉ tự đặt con trỏ trên máy tính, tránh bàn phím điện thoại tự bật che thẻ
+      if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+    }
     if (auto || front === 'audio') speak(w.hz);
   };
   const go = step => { const n = Math.max(0, i + step); if (n !== i) { i = n; draw(); } };
 
   $('#front', view).onchange = e => { front = e.target.value; store.set('front', front); draw(); };
   $('#auto', view).onchange = e => { auto = e.target.checked; store.set('auto', auto); };
+  $('#typing', view).onchange = e => { typing = e.target.checked; store.set('typing', typing); draw(); };
   $('#mix', view).onclick = () => { deck = shuffle(deck); i = 0; draw(); };
   keyHandler = e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|BUTTON|A|AUDIO/.test(e.target.tagName)) return;
