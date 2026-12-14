@@ -40,6 +40,12 @@ main { max-width: 880px; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
 .nav nav a.on { background: var(--soft); color: var(--ink); font-weight: 600; }
 .nav nav { margin-left: auto; margin-right: .5rem; }
 
+.tools { display: flex; gap: .15rem; }
+.theme[hidden] { display: none; }
+.theme.in { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.account { max-width: 380px; margin: 0 auto; text-align: center; }
+.account .search { margin: 0 0 .6rem; }
+.account .row { justify-content: center; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
@@ -182,6 +188,7 @@ td .say { padding: 0 .7rem; }
 #toast.show { opacity: 1; }
 
 @media (max-width: 640px) {
+  .tools { margin-left: auto; }
   main { padding: 1rem 1rem 5rem; }
   .nav { padding: .6rem 1rem; }
   .nav nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }

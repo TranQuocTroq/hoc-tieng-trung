@@ -20,13 +20,18 @@
       <a href="#/grammar" data-s="grammar">Ngữ pháp</a>
       <a href="#/pinyin" data-s="pinyin">Ngữ âm</a>
     </nav>
-    <button class="theme" id="theme" type="button"></button>
+    <div class="tools">
+      <button class="theme" id="account" type="button" hidden></button>
+      <button class="theme" id="theme" type="button"></button>
+    </div>
   </header>
   <main id="view"></main>
   <div id="toast" role="status"></div>
   <noscript>Trang này cần bật JavaScript.</noscript>
   <script src="vendor/pinyin-pro.js"></script>
+  <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="sync.js"></script>
 </body>
 </html>

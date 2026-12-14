@@ -27,8 +27,22 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('htt:' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('htt:' + k, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } },
 };
-const known = new Set(store.get('known', []));
-const setKnown = (w, yes) => { yes ? known.add(w.id) : known.delete(w.id); store.set('known', [...known]); };
+// marks[id] = thời điểm đánh dấu: dương là đã thuộc, âm là chưa thuộc (để gộp giữa các máy)
+const marksKey = () => { const u = store.get('user', null); return u ? 'marks:' + u.uid : 'marks'; };
+const known = new Set();
+let marks = {};
+function saveMarks() {
+  store.set(marksKey(), marks);
+  known.clear();
+  for (const id in marks) if (marks[id] > 0) known.add(id);
+}
+function loadMarks() {
+  // Tiến độ từ bản cũ (danh sách 'known') được coi là cũ nhất
+  marks = store.get(marksKey(), null) || (store.get('user', null) ? {} : Object.fromEntries(store.get('known', []).map(id => [id, 1])));
+  saveMarks();
+}
+loadMarks();
+const setKnown = (w, yes) => { marks[w.id] = yes ? Date.now() : -Date.now(); saveMarks(); window.onMarks?.(); };
 
 /* ---------- Đọc mẫu (Text-to-Speech) ---------- */
 let zhVoice = null;
@@ -672,6 +686,7 @@ function route() {
   else if (page === 'order') order(view, arg || 'all');
   else if (page === 'pinyin') pinyinPage(view);
   else if (page === 'tones') tones(view);
+  else if (page === 'account' && window.accountPage) window.accountPage(view);
   else home(view);
   const section = ['grammar', 'order'].includes(page) ? 'grammar' : ['pinyin', 'tones'].includes(page) ? 'pinyin' : '';
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.s === section));

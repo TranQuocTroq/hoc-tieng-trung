@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function holds(n) {
+      return exists(/databases/$(database)/documents/slots/$(n))
+        && get(/databases/$(database)/documents/slots/$(n)).data.uid == request.auth.uid;
+    }
+    // Chỉ có đúng 2 chỗ: ai đăng ký trước giữ chỗ, không ghi đè được
+    match /slots/{n} {
+      allow read: if signedIn();
+      allow create: if signedIn() && n in ['1', '2']
+        && request.resource.data.uid == request.auth.uid
+        && !holds('1') && !holds('2');
+    }
+    // Mỗi người chỉ đọc/ghi tiến độ của chính mình
+    match /progress/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid && (holds('1') || holds('2'));
+    }
+  }
+}
