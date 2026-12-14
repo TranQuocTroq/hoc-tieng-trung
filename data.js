@@ -1,19 +1,19 @@
 // Dữ liệu chép từ vở ghi. Mỗi dòng: chủ đề|chữ Hán|pinyin|nghĩa|ghi chú (không bắt buộc)
 const TOPICS = [
-  ['chao', '👋', 'Chào hỏi & làm quen'],
-  ['nguoi', '👪', 'Con người & gia đình'],
-  ['so', '🔢', 'Số, lượng từ & tiền'],
-  ['time', '⏰', 'Thời gian'],
-  ['food', '🍜', 'Ăn uống & gọi món'],
-  ['shop', '🛍️', 'Mua sắm & màu sắc'],
-  ['place', '📍', 'Địa điểm & phương hướng'],
-  ['travel', '🚌', 'Đi lại & du lịch'],
-  ['school', '📚', 'Học tập & công việc'],
-  ['life', '🎬', 'Sinh hoạt & giải trí'],
-  ['thing', '🏠', 'Đồ vật & nhà cửa'],
-  ['health', '🌧️', 'Thời tiết & sức khỏe'],
-  ['verb', '🏃', 'Động từ thường dùng'],
-  ['func', '🧩', 'Hư từ, phó từ & tính từ'],
+  ['chao', '好', 'Chào hỏi & làm quen'],
+  ['nguoi', '人', 'Con người & gia đình'],
+  ['so', '数', 'Số, lượng từ & tiền'],
+  ['time', '时', 'Thời gian'],
+  ['food', '食', 'Ăn uống & gọi món'],
+  ['shop', '买', 'Mua sắm & màu sắc'],
+  ['place', '方', 'Địa điểm & phương hướng'],
+  ['travel', '行', 'Đi lại & du lịch'],
+  ['school', '学', 'Học tập & công việc'],
+  ['life', '乐', 'Sinh hoạt & giải trí'],
+  ['thing', '家', 'Đồ vật & nhà cửa'],
+  ['health', '天', 'Thời tiết & sức khỏe'],
+  ['verb', '动', 'Động từ thường dùng'],
+  ['func', '词', 'Hư từ, phó từ & tính từ'],
 ];
 
 const LESSONS = [
@@ -616,7 +616,7 @@ const GRAMMAR = [
 const PINYIN = [
 {t:'Cấu tạo âm tiết', p:'Âm tiết = Thanh mẫu (âm đầu) + Vận mẫu (vần) + Thanh điệu.',
  rows:[['i u a o e ü','Vận mẫu đơn: khẩu hình không đổi từ đầu đến cuối'],['yi · wu · yu','i, u, ü khi đứng một mình viết thành yi, wu, yu']]},
-{t:'Thanh mẫu (bấm 🔊 để nghe)', p:'Cách đọc gần đúng ghi theo vở.', rows:[
+{t:'Thanh mẫu (bấm loa để nghe)', p:'Cách đọc gần đúng ghi theo vở.', rows:[
  ['b','pua, không bật hơi','波'],['p','pua, bật hơi','坡'],['m','mua','摸'],['f','phua (âm môi–răng)','佛'],
  ['d','tưa','的'],['t','thưa','特'],['n','nưa','呢'],['l','lưa','了'],
  ['g','cưa','哥'],['k','kưa, bật hơi','科'],['h','khưa','喝'],

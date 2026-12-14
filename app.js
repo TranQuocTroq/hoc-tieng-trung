@@ -1,5 +1,16 @@
 'use strict';
 
+/* ---------- Icon nét mảnh ---------- */
+const svg = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  say: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'),
+  slow: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  rec: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" class="fill"/>'),
+  stop: svg('<rect x="6" y="6" width="12" height="12" rx="2" class="fill"/>'),
+  mix: svg('<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3-1.500 4-3M14 10c1-1.800 2.300-3 4-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
+};
+
 /* ---------- Dữ liệu ---------- */
 const WORDS = [];
 LESSONS.forEach(([date, block]) => block.trim().split('\n').forEach(line => {
@@ -96,7 +107,7 @@ function check(target, box, btn) {
   r.interimResults = false;
   let done = false;
   btn.classList.add('live');
-  box.innerHTML = '<p class="muted">🎙️ Đang nghe… hãy đọc to và rõ.</p>';
+  box.innerHTML = '<p class="muted">Đang nghe… hãy đọc to và rõ.</p>';
   r.onresult = e => {
     done = true;
     const alts = [...e.results[0]].map(a => a.transcript);
@@ -129,7 +140,7 @@ function check(target, box, btn) {
 
 function showResult(box, target, best, score, firstHeard) {
   const t = onlyHz(target), py = marked(t);
-  const [cls, label] = score === 100 ? ['ok', 'Chuẩn! 🎉'] : score >= 60 ? ['mid', 'Gần đúng, chỉnh thêm chút'] : ['bad', 'Chưa đúng, nghe mẫu rồi đọc lại'];
+  const [cls, label] = score === 100 ? ['ok', 'Chuẩn!'] : score >= 60 ? ['mid', 'Gần đúng, chỉnh thêm chút'] : ['bad', 'Chưa đúng, nghe mẫu rồi đọc lại'];
   const chips = [...t].map((c, i) => {
     const m = best.marks[i];
     return `<span class="syl ${m === 1 ? 'ok' : m ? 'mid' : 'bad'}"><b>${esc(c)}</b><i>${esc(py[i] || '')}</i><small>${m === 1 ? 'đúng' : m ? 'sai thanh' : 'chưa đúng'}</small></span>`;
@@ -158,15 +169,15 @@ async function toggleRecord(box, btn) {
   mr.onstop = () => {
     stream.getTracks().forEach(t => t.stop());
     btn.classList.remove('live');
-    btn.textContent = '⏺ Thu âm';
+    btn.innerHTML = ICON.rec + ' Thu âm';
     if (!box.isConnected) return;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     lastUrl = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
-    box.innerHTML = `<p class="muted">Giọng của bạn (bấm 🔊 để so với mẫu):</p><audio controls src="${lastUrl}"></audio>`;
+    box.innerHTML = `<p class="muted">Giọng của bạn (bấm Nghe để so với mẫu):</p><audio controls src="${lastUrl}"></audio>`;
   };
   mr.start();
   btn.classList.add('live');
-  btn.textContent = '⏹ Dừng';
+  btn.innerHTML = ICON.stop + ' Dừng';
   box.innerHTML = '<p class="muted">Đang thu… bấm Dừng khi đọc xong (tối đa 10 giây).</p>';
   setTimeout(() => { if (recorder === mr) stopRecorder(); }, 10000);
 }
@@ -174,10 +185,10 @@ async function toggleRecord(box, btn) {
 // Cụm nút nghe / chấm / thu âm dùng chung
 const voiceHtml = () => `
   <div class="voice">
-    <button class="btn" data-v="say">🔊 Nghe</button>
-    <button class="btn" data-v="slow">🐢 Chậm</button>
-    <button class="btn primary" data-v="check">🎤 Chấm phát âm</button>
-    <button class="btn" data-v="rec">⏺ Thu âm</button>
+    <button class="btn" data-v="say">${ICON.say} Nghe</button>
+    <button class="btn" data-v="slow">${ICON.slow} Chậm</button>
+    <button class="btn primary" data-v="check">${ICON.mic} Chấm phát âm</button>
+    <button class="btn" data-v="rec">${ICON.rec} Thu âm</button>
   </div>
   <div class="feedback" aria-live="polite"></div>`;
 function bindVoice(root, getText) {
@@ -202,11 +213,11 @@ function getSet(key) {
   if (key === 'todo') return { name: 'Từ chưa thuộc', words: WORDS.filter(w => !known.has(w.id)) };
   if (key.startsWith('t-')) {
     const t = TOPICS.find(x => x[0] === key.slice(2));
-    if (t) return { name: t[1] + ' ' + t[2], words: WORDS.filter(w => w.topic === t[0]) };
+    if (t) return { name: t[2], words: WORDS.filter(w => w.topic === t[0]) };
   }
   if (key.startsWith('d-')) {
     const l = LESSONS[+key.slice(2)];
-    if (l) return { name: '🗓️ Buổi ' + l[0], words: WORDS.filter(w => w.date === l[0]) };
+    if (l) return { name: 'Buổi ' + l[0], words: WORDS.filter(w => w.date === l[0]) };
   }
   return null;
 }
@@ -227,7 +238,7 @@ function home(view) {
       <p>${WORDS.length} từ · ${GRAMMAR.length} điểm ngữ pháp · đã thuộc <b>${done}</b></p>
       <div class="bar"><i style="width:${100 * done / WORDS.length}%"></i></div>
       <div class="row">
-        <a class="btn primary" href="#/cards/todo">▶ Học tiếp từ chưa thuộc</a>
+        <a class="btn primary" href="#/cards/todo">Học tiếp từ chưa thuộc</a>
         <a class="btn" href="#/cards/all">Ôn tất cả</a>
       </div>
     </section>
@@ -245,7 +256,7 @@ function home(view) {
     view.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
     $('#grid', view).innerHTML = mode === 'topic'
       ? TOPICS.map(t => card('t-' + t[0], t[1], t[2], getSet('t-' + t[0]).words)).join('')
-      : LESSONS.map((l, i) => card('d-' + i, '🗓️', l[0], getSet('d-' + i).words)).join('');
+      : LESSONS.map((l, i) => card('d-' + i, i + 1, l[0], getSet('d-' + i).words)).join('');
   };
   view.querySelectorAll('.seg button').forEach(b => b.onclick = () => { mode = b.dataset.m; store.set('mode', mode); draw(); });
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[\s']/g, '').toLowerCase();
@@ -261,7 +272,7 @@ function home(view) {
 /* ---------- Danh sách ---------- */
 const rows = words => `<ul class="words">${words.map((w, i) => `
   <li data-i="${i}">
-    <button class="say" aria-label="Nghe ${esc(w.hz)}">🔊</button>
+    <button class="say" aria-label="Nghe ${esc(w.hz)}">${ICON.say}</button>
     <div><span class="hz">${esc(w.hz)}</span> <span class="py">${esc(w.py)}</span>
       <div>${esc(w.vi)}</div>${w.note ? `<small class="muted">${esc(w.note)}</small>` : ''}</div>
     <button class="star ${known.has(w.id) ? 'on' : ''}" title="Đánh dấu đã thuộc" aria-pressed="${known.has(w.id)}">✓</button>
@@ -331,7 +342,7 @@ function cards(view, key) {
       <label>Mặt trước <select id="front"><option value="hz">Chữ Hán</option><option value="vi">Tiếng Việt</option><option value="audio">Chỉ nghe</option></select></label>
       <label><input type="checkbox" id="auto"> Tự đọc</label>
       <label><input type="checkbox" id="typing"> Gõ đáp án</label>
-      <button class="btn small" id="mix">🔀 Xáo trộn</button>
+      <button class="btn small" id="mix">${ICON.mix} Xáo trộn</button>
     </div>
     <div id="stage"></div>`;
   const stage = $('#stage', view);
@@ -343,7 +354,7 @@ function cards(view, key) {
     stopRec(); stopRecorder();
     if (i >= deck.length) {
       const todo = deck.filter(w => !known.has(w.id));
-      stage.innerHTML = `<div class="done"><h2>${deck.length ? 'Xong bộ này 🎉' : 'Không còn từ nào chưa thuộc 🎉'}</h2>
+      stage.innerHTML = `<div class="done"><h2>${deck.length ? 'Xong bộ này' : 'Không còn từ nào chưa thuộc'}</h2>
         <p>${deck.length - todo.length}/${deck.length} từ đã thuộc.</p>
         <div class="row">${todo.length ? `<button class="btn primary" id="redo">Ôn lại ${todo.length} từ chưa thuộc</button>` : ''}
         <button class="btn" id="again">Học lại từ đầu</button><a class="btn" href="#/">Trang chủ</a></div></div>`;
@@ -355,7 +366,7 @@ function cards(view, key) {
     flipped = false;
     const face = front === 'hz' ? `<div class="big hz">${esc(w.hz)}</div>`
       : front === 'vi' ? `<div class="mean">${esc(w.vi)}</div>`
-      : '<div class="big">👂</div><p class="muted">Nghe rồi đoán từ</p>';
+      : `<div class="listen">${ICON.say}</div><p class="muted">Nghe rồi đoán từ</p>`;
     stage.innerHTML = `
       <div class="counter">${i + 1} / ${deck.length} ${known.has(w.id) ? '<span class="tag">✓ đã thuộc</span>' : ''}</div>
       <div class="flip" tabindex="0" role="button" aria-label="Lật thẻ">
@@ -406,7 +417,7 @@ function cards(view, key) {
         if (g !== 'near') setKnown(w, g === 'ok');
         input.readOnly = true;
         $('.answer button', stage).disabled = true;
-        const msg = { ok: '✅ Chính xác!', near: front === 'vi' ? '🟡 Đúng âm, thiếu thanh điệu. Đáp án:' : '🟡 Gần đúng, chú ý dấu. Đáp án:', bad: '❌ Chưa đúng. Đáp án:' }[g];
+        const msg = { ok: 'Chính xác!', near: front === 'vi' ? 'Đúng âm, thiếu thanh điệu. Đáp án:' : 'Gần đúng, chú ý dấu. Đáp án:', bad: 'Chưa đúng. Đáp án:' }[g];
         verdict.innerHTML = `<div class="verdict ${g}"><span>${msg} <b>${esc(right)}</b></span>
           <div class="row">${g === 'ok' ? '' : '<button type="button" class="btn small" id="override">Mình trả lời đúng</button>'}
           <button type="button" class="btn small primary" id="cont">Tiếp →</button></div></div>`;
@@ -468,7 +479,7 @@ function quiz(view, key) {
       <div class="question">
         ${type === 'hz' ? `<div class="big hz">${esc(w.hz)}</div><p>Nghĩa là gì?</p>`
         : type === 'vi' ? `<div class="mean">${esc(w.vi)}</div><p>Chọn chữ Hán</p>`
-        : '<button class="btn" id="replay">🔊 Nghe lại</button><p>Bạn nghe thấy từ nào?</p>'}
+        : `<button class="btn" id="replay">${ICON.say} Nghe lại</button><p>Bạn nghe thấy từ nào?</p>`}
       </div>
       <div class="choices">${opts.map((o, k) => `<button class="choice" data-k="${k}">${type === 'hz' ? esc(o.vi) : `<span class="hz">${esc(o.hz)}</span>`}</button>`).join('')}</div>
       <div id="after"></div>`;
@@ -490,7 +501,7 @@ function quiz(view, key) {
 function grammarList(view) {
   view.innerHTML = `<h1>Ngữ pháp</h1>
     <p class="muted">${GRAMMAR.length} điểm ngữ pháp trong vở. Luyện xếp câu để nhớ trật tự từ.</p>
-    <p><a class="btn primary" href="#/order/all">🧱 Luyện xếp câu (tất cả)</a></p>
+    <p><a class="btn primary" href="#/order/all">Luyện xếp câu (tất cả)</a></p>
     <div class="glist">${GRAMMAR.map(g => `<a href="#/grammar/${g.id}"><b>${esc(g.t)}</b><span class="hz">${esc(g.f)}</span><small>Buổi ${esc(g.d)}</small></a>`).join('')}</div>`;
 }
 const joinHz = s => s.replace(/ /g, '');
@@ -506,7 +517,7 @@ function grammarOne(view, id) {
     ${g.ex.map(([hz, py, vi], k) => `<div class="example" data-k="${k}">
       <div class="hz">${esc(joinHz(hz))}</div><div class="py">${esc(py)}</div><div>${esc(vi)}</div>${voiceHtml()}</div>`).join('')}
     <div class="row">
-      <a class="btn primary" href="#/order/${g.id}">🧱 Luyện xếp câu</a>
+      <a class="btn primary" href="#/order/${g.id}">Luyện xếp câu</a>
       ${GRAMMAR[i - 1] ? `<a class="btn" href="#/grammar/${GRAMMAR[i - 1].id}">← Bài trước</a>` : ''}
       ${GRAMMAR[i + 1] ? `<a class="btn" href="#/grammar/${GRAMMAR[i + 1].id}">Bài sau →</a>` : ''}
     </div>`;
@@ -549,7 +560,7 @@ function order(view, id) {
       $('#ok', stage).disabled = $('#skip', stage).disabled = true;
       stage.querySelectorAll('.chip').forEach(c => { c.disabled = true; });
       $('#after', stage).innerHTML = `<div class="example ${good ? 'good' : ''}"><div class="hz">${esc(joinHz(hz))}</div><div class="py">${esc(py)}</div>
-        <small class="muted">${esc(g.t)}</small></div><div class="row"><button class="btn" id="say">🔊 Nghe</button><button class="btn primary" id="go">Tiếp →</button></div>`;
+        <small class="muted">${esc(g.t)}</small></div><div class="row"><button class="btn" id="say">${ICON.say} Nghe</button><button class="btn primary" id="go">Tiếp →</button></div>`;
       $('#say', stage).onclick = () => speak(joinHz(hz));
       $('#go', stage).onclick = () => { n++; draw(); };
     };
@@ -567,11 +578,11 @@ function order(view, id) {
 /* ---------- Ngữ âm ---------- */
 function pinyinPage(view) {
   view.innerHTML = `<h1>Ngữ âm & chữ viết</h1>
-    <p><a class="btn primary" href="#/tones">👂 Luyện nghe thanh điệu</a></p>
+    <p><a class="btn primary" href="#/tones">Luyện nghe thanh điệu</a></p>
     ${PINYIN.map((s, i) => `<details ${i < 2 ? 'open' : ''}><summary>${esc(s.t)}</summary>
       ${s.p ? `<p>${esc(s.p)}</p>` : ''}
       <table>${s.rows.map(([a, b, say]) => `<tr><th class="hz">${esc(a)}</th><td>${esc(b)}</td>
-        <td>${say ? `<button class="say" data-say="${esc(say)}" aria-label="Nghe ${esc(a)}">🔊 <span class="hz">${esc(say)}</span></button>` : ''}</td></tr>`).join('')}</table>
+        <td>${say ? `<button class="say" data-say="${esc(say)}" aria-label="Nghe ${esc(a)}">${ICON.say} <span class="hz">${esc(say)}</span></button>` : ''}</td></tr>`).join('')}</table>
     </details>`).join('')}`;
   view.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say, 0.7));
 }
@@ -588,7 +599,7 @@ function tones(view) {
     const [syl, chars] = TONE_SETS[Math.floor(Math.random() * TONE_SETS.length)];
     const t = Math.floor(Math.random() * 4), ch = [...chars][t];
     stage.innerHTML = `<div class="counter">Đúng ${right} / ${total}</div>
-      <div class="question"><button class="btn primary" id="replay">🔊 Nghe</button><p>Âm <b>${syl}</b> vừa đọc mang thanh mấy?</p></div>
+      <div class="question"><button class="btn primary" id="replay">${ICON.say} Nghe</button><p>Âm <b>${syl}</b> vừa đọc mang thanh mấy?</p></div>
       <div class="choices">${[0, 1, 2, 3].map(k => `<button class="choice" data-k="${k}">${mark(syl, k)} <small>thanh ${k + 1}</small></button>`).join('')}</div>
       <div id="after"></div>`;
     $('#replay', stage).onclick = () => speak(ch, 0.7);
