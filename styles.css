@@ -184,6 +184,27 @@ th { color: var(--accent); font-weight: 500; font-size: 1.15rem; width: 32%; }
 td:last-child { text-align: right; width: 1%; white-space: nowrap; }
 td .say { padding: 0 .7rem; }
 
+.chat { max-width: 620px; margin: 0 auto; }
+.chat h1 { text-align: center; }
+.center { text-align: center; }
+#log { display: flex; flex-direction: column; gap: .7rem; margin: 1.25rem 0; }
+#log .msg { max-width: 85%; padding: .7rem 1rem; border-radius: 18px; }
+.msg.ai { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.msg.me { align-self: flex-end; background: var(--accent-soft); border-bottom-right-radius: 6px; }
+.msg .hz { font-size: 1.35rem; }
+.msg .vi { color: var(--muted); }
+.msg .btn { margin-top: .5rem; }
+.msg audio { display: block; max-width: 100%; height: 36px; margin-top: .5rem; }
+.grade { display: inline-block; margin-top: .3rem; padding: 0 .6rem; border-radius: 99px; font-size: .85rem; background: var(--card); }
+.grade.ok { color: var(--green); } .grade.mid { color: var(--amber); } .grade.bad { color: var(--red); }
+.no-py .msg .py, .no-vi .msg.ai .vi { display: none; }
+.btn[hidden] { display: none; }
+.composer { position: sticky; bottom: 0; background: var(--bg); padding: .25rem 0 .75rem; }
+.composer .row { justify-content: center; margin: .5rem 0; }
+.composer .answer { margin-top: 0; }
+@media (max-width: 640px) { .composer { bottom: calc(3.6rem + env(safe-area-inset-bottom)); padding-bottom: .5rem; } }
+.talk { min-width: 200px; min-height: 52px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.talk:active:not(:disabled) { filter: brightness(.95); }
 #toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); width: max-content; max-width: 92vw; background: var(--ink); color: var(--bg); padding: .7rem 1rem; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9; }
 #toast.show { opacity: 1; }
 

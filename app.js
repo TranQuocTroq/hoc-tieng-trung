@@ -687,8 +687,9 @@ function route() {
   else if (page === 'pinyin') pinyinPage(view);
   else if (page === 'tones') tones(view);
   else if (page === 'account' && window.accountPage) window.accountPage(view);
+  else if (page === 'chat' && window.chatPage) window.chatPage(view);
   else home(view);
-  const section = ['grammar', 'order'].includes(page) ? 'grammar' : ['pinyin', 'tones'].includes(page) ? 'pinyin' : '';
+  const section = page === 'chat' ? 'chat' : ['grammar', 'order'].includes(page) ? 'grammar' : ['pinyin', 'tones'].includes(page) ? 'pinyin' : '';
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.s === section));
   window.scrollTo(0, 0);
 }

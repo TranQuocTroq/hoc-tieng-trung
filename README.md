@@ -14,3 +14,11 @@ Thêm từ mới: sửa `data.js`, mỗi dòng `chủ đề|chữ Hán|pinyin|ng
 4. Project settings: lấy **Project ID** và **Web API Key**, điền vào `config.js`.
 
 Quên mật khẩu hoặc muốn đổi người: xóa tài khoản trong Authentication **và** xóa tài liệu `slots/1` hoặc `slots/2` tương ứng trong Firestore.
+
+## Trò chuyện với AI
+
+1. Tạo API key miễn phí tại https://aistudio.google.com/apikey (không bật thanh toán).
+2. Firebase console → Firestore → **Start collection** `secrets` → Document ID `gemini` → thêm trường `key` (string) = API key.
+3. Dán lại `firestore.rules` mới vào tab Rules → Publish.
+
+Không ghi API key vào mã nguồn. Ở gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm.

@@ -25,7 +25,7 @@
     const res = await fetch(url, { method, headers, body: body && (form ? new URLSearchParams(body).toString() : JSON.stringify(body)) });
     const data = await res.json().catch(() => ({}));
     if (res.ok) return data;
-    const code = String(data.error?.message || data.error?.status || res.status).split(' ')[0];
+    const code = String((res.status === 403 && data.error?.status) || data.error?.message || data.error?.status || res.status).split(' ')[0];
     throw Object.assign(new Error(code), { code, http: res.status });
   }
   const identity = (action, body) => call(AUTH + action + '?key=' + cfg.apiKey, { body });
@@ -134,6 +134,11 @@
     btn.setAttribute('aria-label', btn.title);
   }
   btn.onclick = () => { location.hash = '#/account'; };
+
+  window.account = {
+    get user() { return user; },
+    async secret(name) { return (await getDoc('secrets/' + name, await getToken()))?.fields?.key?.stringValue; },
+  };
 
   window.accountPage = view => {
     if (user) {

@@ -13,6 +13,10 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && !holds('1') && !holds('2');
     }
+    // API key của AI: chỉ 2 tài khoản đọc được, chỉ chủ dự án sửa trong console
+    match /secrets/{doc} {
+      allow read: if signedIn() && (holds('1') || holds('2'));
+    }
     // Mỗi người chỉ đọc/ghi tiến độ của chính mình
     match /progress/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid && (holds('1') || holds('2'));
