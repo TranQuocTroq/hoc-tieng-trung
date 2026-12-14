@@ -377,11 +377,13 @@ function cards(view, key) {
   let front = store.get('front', 'hz');
   let auto = store.get('auto', false);
   let typing = store.get('typing', true);
+  let pinyin = store.get('pinyin', true);
   view.innerHTML = tabs(key, 'cards') + `
     <div class="opts">
       <label>Mặt trước <select id="front"><option value="hz">Chữ Hán</option><option value="vi">Tiếng Việt</option><option value="audio">Chỉ nghe</option></select></label>
       <label><input type="checkbox" id="auto"> Tự đọc</label>
       <label><input type="checkbox" id="typing"> Gõ đáp án</label>
+      <label><input type="checkbox" id="pinyin"> Pinyin</label>
       <button class="btn small" id="mix">${ICON.mix} Xáo trộn</button>
     </div>
     <div id="stage"></div>`;
@@ -389,6 +391,7 @@ function cards(view, key) {
   $('#front', view).value = front;
   $('#auto', view).checked = auto;
   $('#typing', view).checked = typing;
+  $('#pinyin', view).checked = pinyin;
 
   const draw = () => {
     stopRec(); stopRecorder();
@@ -404,7 +407,8 @@ function cards(view, key) {
     }
     const w = deck[i];
     flipped = false;
-    const face = front === 'hz' ? `<div class="big hz">${esc(w.hz)}</div>`
+    // Pinyin chỉ hiện ở mặt chữ Hán: ở mặt tiếng Việt / chỉ nghe thì nó lộ đáp án
+    const face = front === 'hz' ? `<div class="big hz">${esc(w.hz)}</div><div class="py front-py">${esc(w.py)}</div>`
       : front === 'vi' ? `<div class="mean">${esc(w.vi)}</div>`
       : `<div class="listen">${ICON.say}</div><p class="muted">Nghe rồi đoán từ</p>`;
     stage.innerHTML = `
@@ -476,6 +480,8 @@ function cards(view, key) {
   $('#front', view).onchange = e => { front = e.target.value; store.set('front', front); draw(); };
   $('#auto', view).onchange = e => { auto = e.target.checked; store.set('auto', auto); };
   $('#typing', view).onchange = e => { typing = e.target.checked; store.set('typing', typing); draw(); };
+  $('#pinyin', view).onchange = e => { pinyin = e.target.checked; store.set('pinyin', pinyin); stage.classList.toggle('no-py', !pinyin); };
+  stage.classList.toggle('no-py', !pinyin);
   $('#mix', view).onclick = () => { deck = shuffle(deck); i = 0; draw(); };
   keyHandler = e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|BUTTON|A|AUDIO/.test(e.target.tagName)) return;

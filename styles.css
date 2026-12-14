@@ -95,6 +95,8 @@ button:disabled { cursor: default; }
 .big { font-size: clamp(3rem, 14vw, 5.5rem); line-height: 1.2; overflow-wrap: anywhere; }
 .backside .big { font-size: clamp(2.5rem, 11vw, 4rem); }
 .backside .py { font-size: 1.35rem; }
+.front-py { font-size: 1.35rem; margin-top: .25rem; }
+.no-py .front-py { display: none; }
 .mean { font: 1.45rem/1.4 var(--serif); text-align: center; }
 .note { margin-top: .75rem; padding: .4rem .8rem; border-radius: 10px; background: var(--soft); font-size: .9rem; color: var(--muted); }
 .hint { color: var(--muted); margin-top: 1rem; font-size: .8rem; opacity: .7; }
