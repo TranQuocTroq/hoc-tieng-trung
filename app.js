@@ -92,22 +92,25 @@ function compare(target, heard) {
 }
 
 let rec = null;
-function stopRec() { if (rec) { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); rec = null; } }
+function stopRec() { if (rec) { rec.reset?.(); rec.onresult = rec.onerror = rec.onend = null; rec.abort(); rec = null; } }
 
+// Ấn giữ để nói: trả về hàm cần gọi khi thả nút
 function check(target, box, btn) {
   if (!SR) {
-    box.innerHTML = '<p class="warn">Trình duyệt này không hỗ trợ chấm phát âm. Hãy mở bằng <b>Chrome</b> hoặc <b>Edge</b> (laptop, Android) hay <b>Safari</b> (iPhone). Bạn vẫn có thể dùng nút “Thu âm” để nghe lại giọng mình.</p>';
-    return;
+    box.innerHTML = '<p class="warn">Trình duyệt này không hỗ trợ chấm phát âm. Hãy mở bằng <b>Chrome</b> hoặc <b>Edge</b> (laptop, Android) hay <b>Safari</b> (iPhone). Bạn vẫn có thể giữ nút “Thu âm” để nghe lại giọng mình.</p>';
+    return null;
   }
-  if (rec) { rec.stop(); return; }
+  stopRec();
   window.speechSynthesis?.cancel();
   const r = rec = new SR();
   r.lang = 'zh-CN';
   r.maxAlternatives = 5;
   r.interimResults = false;
   let done = false;
+  const reset = r.reset = () => { btn.classList.remove('live'); btn.innerHTML = ICON.mic + ' Giữ để chấm'; };
   btn.classList.add('live');
-  box.innerHTML = '<p class="muted">Đang nghe… hãy đọc to và rõ.</p>';
+  btn.innerHTML = ICON.mic + ' Thả để chấm';
+  box.innerHTML = '<p class="muted">Đang nghe… đọc to và rõ, đọc xong thì thả nút.</p>';
   r.onresult = e => {
     done = true;
     const alts = [...e.results[0]].map(a => a.transcript);
@@ -123,7 +126,7 @@ function check(target, box, btn) {
     const msg = {
       'not-allowed': 'Bạn chưa cho phép dùng micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ rồi bật Micro.',
       'service-not-allowed': 'Thiết bị đang tắt nhận dạng giọng nói. Trên iPhone: bật Cài đặt → Siri (hoặc Bàn phím → Đọc chính tả), và mở bằng Safari.',
-      'no-speech': 'Chưa nghe thấy gì. Thử lại và nói to hơn nhé.',
+      'no-speech': 'Chưa nghe thấy gì. Giữ nút và nói to hơn nhé.',
       'network': 'Cần có mạng để chấm phát âm.',
       'audio-capture': 'Không tìm thấy micro.',
       'language-not-supported': 'Thiết bị không hỗ trợ nhận dạng tiếng Trung.',
@@ -131,11 +134,18 @@ function check(target, box, btn) {
     box.innerHTML = '<p class="warn">' + esc(msg) + '</p>';
   };
   r.onend = () => {
-    btn.classList.remove('live');
+    reset();
     if (!done) box.innerHTML = '<p class="warn">Chưa nghe rõ. Thử lại nhé.</p>';
     if (rec === r) rec = null;
   };
-  try { r.start(); } catch { btn.classList.remove('live'); rec = null; box.innerHTML = '<p class="warn">Không bật được micro. Thử lại nhé.</p>'; }
+  try { r.start(); } catch { reset(); rec = null; box.innerHTML = '<p class="warn">Không bật được micro. Thử lại nhé.</p>'; return null; }
+  const t0 = Date.now();
+  return () => {
+    if (rec !== r) return;
+    if (Date.now() - t0 < TAP) { stopRec(); box.innerHTML = HOLD_HINT; return; }
+    box.innerHTML = '<p class="muted">Đang chấm…</p>';
+    setTimeout(() => { if (rec === r) r.stop(); }, TAIL); // chờ thêm chút để không cụt âm cuối
+  };
 }
 
 function showResult(box, target, best, score, firstHeard) {
@@ -155,31 +165,60 @@ function showResult(box, target, best, score, firstHeard) {
 /* ---------- Thu âm để tự nghe lại ---------- */
 let recorder = null, lastUrl = null;
 function stopRecorder() { if (recorder && recorder.state !== 'inactive') recorder.stop(); }
-async function toggleRecord(box, btn) {
-  if (recorder && recorder.state === 'recording') return stopRecorder();
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('Trình duyệt này không hỗ trợ thu âm.');
-  stopRec();
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch { return toast('Không mở được micro. Hãy cấp quyền micro cho trang này.'); }
-  if (!btn.isConnected) return stream.getTracks().forEach(t => t.stop());
-  const chunks = [];
-  const mr = recorder = new MediaRecorder(stream);
-  mr.ondataavailable = e => chunks.push(e.data);
-  mr.onstop = () => {
-    stream.getTracks().forEach(t => t.stop());
-    btn.classList.remove('live');
-    btn.innerHTML = ICON.rec + ' Thu âm';
-    if (!box.isConnected) return;
-    if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
-    box.innerHTML = `<p class="muted">Giọng của bạn (bấm Nghe để so với mẫu):</p><audio controls src="${lastUrl}"></audio>`;
+function record(box, btn) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Trình duyệt này không hỗ trợ thu âm.'); return null; }
+  stopRec(); stopRecorder();
+  window.speechSynthesis?.cancel();
+  let released = false, mr = null;
+  const t0 = Date.now();
+  const reset = () => { btn.classList.remove('live'); btn.innerHTML = ICON.rec + ' Giữ để thu'; };
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    const off = () => stream.getTracks().forEach(t => t.stop());
+    // Đã thả trước khi micro kịp mở (ví dụ lần đầu đang hỏi quyền)
+    if (released || !btn.isConnected) { off(); reset(); box.innerHTML = HOLD_HINT; return; }
+    const chunks = [];
+    mr = recorder = new MediaRecorder(stream);
+    mr.ondataavailable = e => chunks.push(e.data);
+    mr.onstop = () => {
+      off(); reset();
+      if (!box.isConnected) return;
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }));
+      box.innerHTML = `<p class="muted">Giọng của bạn (bấm Nghe để so với mẫu):</p><audio controls src="${lastUrl}"></audio>`;
+    };
+    mr.start();
+    btn.classList.add('live');
+    btn.innerHTML = ICON.stop + ' Thả để dừng';
+    box.innerHTML = '<p class="muted">Đang thu… đọc xong thì thả nút (tối đa 10 giây).</p>';
+    setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, 10000);
+  }).catch(() => { reset(); toast('Không mở được micro. Hãy cấp quyền micro cho trang này.'); });
+  return () => {
+    released = true;
+    if (!mr) return;
+    if (Date.now() - t0 < TAP) box.isConnected && setTimeout(() => { box.innerHTML = HOLD_HINT; }, TAIL + 100);
+    setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, TAIL);
   };
-  mr.start();
-  btn.classList.add('live');
-  btn.innerHTML = ICON.stop + ' Dừng';
-  box.innerHTML = '<p class="muted">Đang thu… bấm Dừng khi đọc xong (tối đa 10 giây).</p>';
-  setTimeout(() => { if (recorder === mr) stopRecorder(); }, 10000);
+}
+
+const TAP = 300, TAIL = 350;
+const HOLD_HINT = '<p class="muted">Hãy <b>ấn giữ</b> nút trong lúc đọc, đọc xong mới thả.</p>';
+
+// Ấn giữ (chuột, ngón tay, phím Space/Enter): start() khi ấn, hàm nó trả về chạy khi thả
+function hold(btn, start) {
+  let held = false, release = null;
+  const down = () => { if (held) return; held = true; release = start(); };
+  const up = () => { if (!held) return; held = false; release?.(); release = null; };
+  btn.onpointerdown = e => {
+    if (e.button) return;
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch {}
+    down();
+  };
+  btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = btn.onblur = up;
+  const isKey = e => e.key === ' ' || e.key === 'Enter';
+  btn.onkeydown = e => { if (isKey(e)) { e.preventDefault(); if (!e.repeat) down(); } };
+  btn.onkeyup = e => { if (isKey(e)) { e.preventDefault(); up(); } };
+  btn.oncontextmenu = e => e.preventDefault(); // chặn menu khi nhấn lâu trên điện thoại
 }
 
 // Cụm nút nghe / chấm / thu âm dùng chung
@@ -187,16 +226,17 @@ const voiceHtml = () => `
   <div class="voice">
     <button class="btn" data-v="say">${ICON.say} Nghe</button>
     <button class="btn" data-v="slow">${ICON.slow} Chậm</button>
-    <button class="btn primary" data-v="check">${ICON.mic} Chấm phát âm</button>
-    <button class="btn" data-v="rec">${ICON.rec} Thu âm</button>
+    <button class="btn primary" data-v="check">${ICON.mic} Giữ để chấm</button>
+    <button class="btn" data-v="rec">${ICON.rec} Giữ để thu</button>
   </div>
   <div class="feedback" aria-live="polite"></div>`;
 function bindVoice(root, getText) {
   const box = $('.feedback', root);
   $('[data-v=say]', root).onclick = () => speak(getText());
   $('[data-v=slow]', root).onclick = () => speak(getText(), 0.5);
-  $('[data-v=check]', root).onclick = e => { stopRecorder(); check(getText(), box, e.currentTarget); };
-  $('[data-v=rec]', root).onclick = e => toggleRecord(box, e.currentTarget);
+  const checkBtn = $('[data-v=check]', root), recBtn = $('[data-v=rec]', root);
+  hold(checkBtn, () => { stopRecorder(); return check(getText(), box, checkBtn); });
+  hold(recBtn, () => record(box, recBtn));
 }
 
 function toast(msg) {
