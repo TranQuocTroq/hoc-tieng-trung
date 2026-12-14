@@ -676,12 +676,17 @@ function tones(view) {
 }
 
 /* ---------- Điều hướng ---------- */
+// Chưa lưu đăng nhập trên máy này thì chỉ được xem trang đăng nhập
+const locked = () => Boolean(window.FIREBASE?.apiKey) && !store.get('user', null);
+
 function route() {
   stopRec(); stopRecorder(); keyHandler = null;
   window.speechSynthesis?.cancel();
   const view = $('#view');
   const [page = '', arg = ''] = location.hash.replace(/^#\/?/, '').split('/');
-  if (['cards', 'list', 'quiz'].includes(page) && getSet(arg)) ({ cards, list, quiz })[page](view, arg);
+  document.body.classList.toggle('locked', locked());
+  if (locked()) window.accountPage ? window.accountPage(view) : (view.innerHTML = '');
+  else if (['cards', 'list', 'quiz'].includes(page) && getSet(arg)) ({ cards, list, quiz })[page](view, arg);
   else if (page === 'grammar') arg ? grammarOne(view, arg) : grammarList(view);
   else if (page === 'order') order(view, arg || 'all');
   else if (page === 'pinyin') pinyinPage(view);

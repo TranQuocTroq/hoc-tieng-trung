@@ -151,7 +151,7 @@
       return;
     }
     view.innerHTML = `<div class="account"><h1>Đăng nhập</h1>
-      <p class="muted">Để tiến độ học theo bạn trên cả điện thoại và laptop.</p>
+      <p class="muted">Đăng nhập để dùng app. Tiến độ học sẽ theo bạn trên cả điện thoại và laptop.</p>
       <form id="login">
         <input class="search" name="username" placeholder="Tên của bạn" autocomplete="username" required maxlength="30">
         <input class="search" name="password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="current-password" required minlength="6">
@@ -166,7 +166,7 @@
       err.hidden = true;
       try {
         await signIn(form.username.value.trim(), form.password.value, e.submitter?.value === 'new');
-        location.hash = '#/';
+        if (location.hash === '#/account') location.hash = '#/'; else route(); // giữ trang đang định mở
       } catch (x) {
         err.textContent = explain(x); err.hidden = false;
         buttons.forEach(b => { b.disabled = false; });
@@ -175,6 +175,6 @@
   };
 
   paint();
-  if (location.hash === '#/account') route();
+  if (locked() || location.hash === '#/account') route();
   sync();
 })();

@@ -42,6 +42,8 @@ main { max-width: 880px; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
 
 .tools { display: flex; gap: .15rem; }
 .theme[hidden] { display: none; }
+body.locked .nav nav, body.locked #account { display: none; }
+body.locked .tools { margin-left: auto; }
 .theme.in { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .account { max-width: 380px; margin: 0 auto; text-align: center; }
 .account .search { margin: 0 0 .6rem; }
